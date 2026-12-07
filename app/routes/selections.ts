@@ -1,4 +1,4 @@
-import { Request, Response, sql } from "@elements/app";
+import { Request, Response, db } from "@elements/app";
 import { ownGalleryOrThrow } from "#app/shared/services/galleries";
 
 function slug(s: string): string {
@@ -9,13 +9,13 @@ function slug(s: string): string {
 export default function downloadSelections(req: Request, res: Response) {
   let gallery = ownGalleryOrThrow(req.params.id);
 
-  let names = sql<{ name: string }>(`
+  let names = db.query<{ name: string }>`
     select p.name
       from favorites f
       join photos p on p.id = f.photoId
      where f.galleryId = ${gallery.id}
      order by p.position, p.name
-  `).all().map((r) => r.name);
+  `.all().map((r) => r.name);
 
   res.setHeader("Content-Type", "text/plain; charset=utf-8");
   res.setHeader("Content-Disposition", `attachment; filename="${slug(gallery.name)}-selections.txt"`);

@@ -1,4 +1,4 @@
-import { equal, errorf, test, assert, sql } from "@elements/app";
+import { equal, errorf, test, assert, db } from "@elements/app";
 import { comments, favorites, isPhotographerOf, listPhotos, ownGalleryOrThrow } from "#app/shared/services/galleries";
 import { SEED_PHOTOS } from "#app/shared/services/seed-photos";
 import { makeGallery, signInAs } from "#app/shared/services/test-fixtures";
@@ -6,10 +6,10 @@ import { makeGallery, signInAs } from "#app/shared/services/test-fixtures";
 test("galleries service", () => {
   test("listPhotos serves seeded photos from assets and uploads by hash", () => {
     let f = makeGallery();
-    sql(`
+    db.query`
       insert into photos (galleryId, name, position, data, contentType, size)
            values (${f.galleryId}, 'UPLOAD.jpg', 9, ${Buffer.from([255, 216, 255])}, 'image/jpeg', 3)
-    `);
+    `;
 
     let photos = listPhotos(f.galleryId);
     equal(photos.length, 4);
@@ -21,7 +21,7 @@ test("galleries service", () => {
     let f = makeGallery();
     favorites.view({ galleryId: f.galleryId }).insert({ photoId: f.photoIds[0] });
 
-    let n = sql<{ n: number }>(`select count(*)::int as n from favorites where galleryId = ${f.galleryId}`).firstOrThrow().n;
+    let n = db.query<{ n: number }>`select count(*)::int as n from favorites where galleryId = ${f.galleryId}`.firstOrThrow().n;
     equal(n, 1);
   });
 
@@ -57,9 +57,9 @@ test("galleries service", () => {
     signInAs(f.userId);
     view.insert({ photoId: f.photoIds[0], body: "on it", author: "client" });
 
-    let rows = sql<{ author: string; body: string }>(`
+    let rows = db.query<{ author: string; body: string }>`
       select author, body from comments where galleryId = ${f.galleryId} order by createdAt, id
-    `).all();
+    `.all();
 
     equal(rows, [
       { author: "client", body: "warmer please" },

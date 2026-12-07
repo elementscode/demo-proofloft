@@ -2,7 +2,7 @@ import "./style.css";
 import favicon from "#app/shared/assets/favicons/favicon.svg";
 import { AdminLayout } from "#app/shared/templates/admin-layout";
 import { StatusPill } from "#app/shared/templates/status-pill";
-import { sql } from "@elements/app";
+import { db } from "@elements/app";
 import { Button } from "@elements/ui/button";
 import { Empty, EmptyContent } from "@elements/ui/empty";
 import { GalleryStatus, PhotoRow, formatDate, photoUrl, plural } from "#app/shared/services/galleries";
@@ -23,7 +23,7 @@ type SummaryRow = Omit<GallerySummary, "covers">;
 
 /** Every gallery the photographer owns, newest session first, with three cover photos each. */
 export function gallerySummaries(userId: string): GallerySummary[] {
-  let rows = sql<SummaryRow>(`
+  let rows = db.query<SummaryRow>`
     select g.id, g.name, g.eventDate, g.clientName, g.status,
            (select count(*)::int from photos p where p.galleryId = g.id) as photoCount,
            (select count(*)::int from favorites f where f.galleryId = g.id) as favoriteCount,
@@ -31,9 +31,9 @@ export function gallerySummaries(userId: string): GallerySummary[] {
       from galleries g
      where g.userId = ${userId}
      order by g.eventDate desc, g.createdAt desc
-  `).all();
+  `.all();
 
-  let covers = sql<PhotoRow & { rank: number }>(`
+  let covers = db.query<PhotoRow & { rank: number }>`
     select * from (
       select id, galleryId, name, position, width, height, seedKey, hash,
              row_number() over (partition by galleryId order by position, createdAt) as rank
@@ -41,7 +41,7 @@ export function gallerySummaries(userId: string): GallerySummary[] {
        where galleryId in (select id from galleries where userId = ${userId})
     ) ranked
     where rank <= 3
-  `).all();
+  `.all();
 
   return rows.map((g) => ({
     ...g,

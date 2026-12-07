@@ -6,7 +6,7 @@ import {
   LiveView,
   NotFoundError,
   email,
-  sql,
+  db,
 } from "@elements/app";
 import type { Listener } from "@elements/app";
 import favicon from "#app/shared/assets/favicons/favicon.svg";
@@ -127,11 +127,11 @@ export function openClientView(g: Gallery): ClientView {
 }
 
 function checkPasswordOrThrow(g: Gallery, password: string) {
-  let ok = !sql(`
+  let ok = !db.query`
     select 1 from galleries
      where id = ${g.id}
        and passwordHash = crypt(${password}, passwordHash)
-  `).empty();
+  `.empty();
 
   if (!ok) {
     throw new AuthError("That password doesn't match. Check the email from your photographer.");
@@ -143,10 +143,10 @@ function checkPasswordOrThrow(g: Gallery, password: string) {
  * It is keyed by the password hash, so changing the password revokes it.
  */
 function grantFor(g: Gallery): string {
-  return sql<{ grant: string }>(`
+  return db.query<{ grant: string }>`
     select encode(hmac(shareToken, passwordHash, 'sha256'), 'hex') as grant
       from galleries where id = ${g.id}
-  `).firstOrThrow().grant ?? "";
+  `.firstOrThrow().grant ?? "";
 }
 
 export function hasAccess(g: Gallery, grant: string): boolean {
@@ -177,19 +177,19 @@ export function submitSelections(token: string, grant: string): GalleryStatus {
     throw new ForbiddenError("These selections are already final.");
   }
 
-  let row = sql<{ submittedAt: Date }>(`
+  let row = db.query<{ submittedAt: Date }>`
     update galleries set status = 'submitted', submittedAt = now()
      where id = ${g.id}
     returning submittedAt
-  `).firstOrThrow();
+  `.firstOrThrow();
 
-  let picks = sql<{ name: string }>(`
+  let picks = db.query<{ name: string }>`
     select p.name from favorites f join photos p on p.id = f.photoId
      where f.galleryId = ${g.id}
      order by p.position, p.name
-  `).all().map((p) => p.name);
+  `.all().map((p) => p.name);
 
-  let commentCount = sql<{ n: number }>(`select count(*)::int as n from comments where galleryId = ${g.id} and author = 'client'`)
+  let commentCount = db.query<{ n: number }>`select count(*)::int as n from comments where galleryId = ${g.id} and author = 'client'`
     .firstOrThrow().n;
 
   let studio = findStudio(g.userId);

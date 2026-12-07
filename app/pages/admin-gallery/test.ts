@@ -1,4 +1,4 @@
-import { assert, equal, errorf, sql, test } from "@elements/app";
+import { assert, equal, errorf, test, db } from "@elements/app";
 import { makeGallery, signInAs } from "#app/shared/services/test-fixtures";
 import { removePassword, sendInvite, setFinal } from "./template";
 
@@ -36,7 +36,7 @@ test("admin gallery", () => {
   test("marking final, then reopening, returns to where the client left it", () => {
     let f = makeGallery({ status: "submitted" });
     signInAs(f.userId);
-    sql(`update galleries set submittedAt = now() where id = ${f.galleryId}`);
+    db.query`update galleries set submittedAt = now() where id = ${f.galleryId}`;
 
     let final = setFinal(f.galleryId, true);
     equal(final.status, "final");

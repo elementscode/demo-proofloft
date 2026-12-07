@@ -1,5 +1,5 @@
 import "./style.css";
-import { File, LiveView, ValidationError, email, sql } from "@elements/app";
+import { File, LiveView, ValidationError, email, db } from "@elements/app";
 import type { Listener } from "@elements/app";
 import favicon from "#app/shared/assets/favicons/favicon.svg";
 import { AdminLayout } from "#app/shared/templates/admin-layout";
@@ -71,7 +71,7 @@ export function sendInvite(form: InviteForm): Gallery {
     throw new ValidationError("Enter the client's email address.");
   }
 
-  sql(`
+  db.query`
     update galleries
        set clientName = ${clientName},
            clientEmail = ${clientEmail},
@@ -79,7 +79,7 @@ export function sendInvite(form: InviteForm): Gallery {
            status = case when status = 'draft' then 'shared' else status end,
            sharedAt = now()
      where id = ${gallery.id}
-  `);
+  `;
 
   let studio = findStudio(gallery.userId);
 
@@ -105,7 +105,7 @@ export function sendInvite(form: InviteForm): Gallery {
 /** @rpc */
 export function removePassword(galleryId: string): Gallery {
   ownGalleryOrThrow(galleryId);
-  sql(`update galleries set passwordHash = null where id = ${galleryId}`);
+  db.query`update galleries set passwordHash = null where id = ${galleryId}`;
 
   return findGallery(galleryId);
 }
@@ -114,7 +114,7 @@ export function removePassword(galleryId: string): Gallery {
 export function setFinal(galleryId: string, final: boolean): Gallery {
   ownGalleryOrThrow(galleryId);
 
-  let row = sql<Gallery>(`
+  let row = db.query<Gallery>`
     update galleries
        set status = case when ${final} then 'final'
                          when submittedAt is not null then 'submitted'
@@ -122,7 +122,7 @@ export function setFinal(galleryId: string, final: boolean): Gallery {
            finalizedAt = case when ${final} then now() else null end
      where id = ${galleryId}
     returning status
-  `).firstOrThrow();
+  `.firstOrThrow();
 
   galleryEvents.notify({ galleryId, status: row.status, at: new Date() });
 

@@ -1,4 +1,4 @@
-import { Request, Response, sql } from "@elements/app";
+import { Request, Response, db } from "@elements/app";
 
 interface PhotoBytes {
   contentType: string;
@@ -13,9 +13,9 @@ const INLINE = new Set(["image/jpeg", "image/png", "image/webp"]);
  * sha256 of the bytes cannot be guessed.
  */
 export default function servePhoto(req: Request, res: Response) {
-  let photo = sql<PhotoBytes>(`
+  let photo = db.query<PhotoBytes>`
     select contentType, hash, data from photos where id = ${req.params.id}::uuid and data is not null
-  `).firstOrThrow("photo not found");
+  `.firstOrThrow("photo not found");
 
   if (photo.hash !== req.params.hash) {
     res.status(404);

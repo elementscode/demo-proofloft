@@ -1,9 +1,9 @@
-import { assert, equal, errorf, sql, test } from "@elements/app";
+import { assert, equal, errorf, test, db } from "@elements/app";
 import { makeGallery, signInAs } from "#app/shared/services/test-fixtures";
 import { galleryForLinkOrThrow, hasAccess, needsPassword, openClientView, submitSelections, unlock } from "./template";
 
 function status(galleryId: string): string {
-  return sql<{ status: string }>(`select status from galleries where id = ${galleryId}`).firstOrThrow().status;
+  return db.query<{ status: string }>`select status from galleries where id = ${galleryId}`.firstOrThrow().status;
 }
 
 test("client gallery", () => {
@@ -53,13 +53,13 @@ test("client gallery", () => {
     let f = makeGallery({ password: "tuscany" });
     let grant = unlock(f.token, "tuscany");
 
-    sql(`update galleries set passwordHash = crypt('siena', genSalt('bf', 4)) where id = ${f.galleryId}`);
+    db.query`update galleries set passwordHash = crypt('siena', genSalt('bf', 4)) where id = ${f.galleryId}`;
     assert(!hasAccess(galleryForLinkOrThrow(f.token), grant));
   });
 
   test("submitting selections marks the gallery submitted", () => {
     let f = makeGallery();
-    sql(`insert into favorites (galleryId, photoId) values (${f.galleryId}, ${f.photoIds[1]})`);
+    db.query`insert into favorites (galleryId, photoId) values (${f.galleryId}, ${f.photoIds[1]})`;
 
     equal(submitSelections(f.token, ""), "submitted");
     equal(status(f.galleryId), "submitted");

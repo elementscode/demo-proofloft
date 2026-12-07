@@ -6,7 +6,7 @@ import {
   ValidationError,
   redirect,
   session,
-  sql,
+  db,
 } from "@elements/app";
 import { SEED_PHOTOS } from "#app/shared/services/seed-photos";
 
@@ -92,12 +92,12 @@ export function photoUrl(p: PhotoRow): string {
 }
 
 export function listPhotos(galleryId: string): Photo[] {
-  let rows = sql<PhotoRow>(`
+  let rows = db.query<PhotoRow>`
     select id, galleryId, name, position, width, height, seedKey, hash
       from photos
      where galleryId = ${galleryId}
      order by position, createdAt
-  `).all();
+  `.all();
 
   return rows.map((p) => ({
     id: p.id,
@@ -111,27 +111,27 @@ export function listPhotos(galleryId: string): Photo[] {
 }
 
 export function findGallery(id: string): Gallery {
-  return sql<Gallery>(`
+  return db.query<Gallery>`
     select id, userId, name, eventDate, clientName, clientEmail, shareToken,
            passwordHash is not null as hasPassword,
            status, sharedAt, submittedAt, finalizedAt
       from galleries
      where id = ${id}
-  `).firstOrThrow("gallery not found");
+  `.firstOrThrow("gallery not found");
 }
 
 export function findGalleryByToken(token: string): Gallery | undefined {
-  return sql<Gallery>(`
+  return db.query<Gallery>`
     select id, userId, name, eventDate, clientName, clientEmail, shareToken,
            passwordHash is not null as hasPassword,
            status, sharedAt, submittedAt, finalizedAt
       from galleries
      where shareToken = ${token}
-  `).first();
+  `.first();
 }
 
 export function findStudio(userId: string): Studio {
-  return sql<Studio>(`select name, studio, email from users where id = ${userId}`).firstOrThrow("studio not found");
+  return db.query<Studio>`select name, studio, email from users where id = ${userId}`.firstOrThrow("studio not found");
 }
 
 export function isPhotographerOf(galleryId: string): boolean {
@@ -141,7 +141,7 @@ export function isPhotographerOf(galleryId: string): boolean {
     return false;
   }
 
-  return !sql(`select 1 from galleries where id = ${galleryId} and userId = ${userId}`).empty();
+  return !db.query`select 1 from galleries where id = ${galleryId} and userId = ${userId}`.empty();
 }
 
 /** For a page route: a visitor who is not signed in goes to the sign-in page. */
@@ -170,12 +170,12 @@ export function ownGalleryOrThrow(galleryId: string): Gallery {
 }
 
 function galleryStatus(galleryId: string): GalleryStatus {
-  return sql<{ status: GalleryStatus }>(`select status from galleries where id = ${galleryId}`)
+  return db.query<{ status: GalleryStatus }>`select status from galleries where id = ${galleryId}`
     .firstOrThrow("gallery not found").status;
 }
 
 function photoInGalleryOrThrow(photoId: string | undefined, galleryId: string) {
-  if (!photoId || sql(`select 1 from photos where id = ${photoId} and galleryId = ${galleryId}`).empty()) {
+  if (!photoId || db.query`select 1 from photos where id = ${photoId} and galleryId = ${galleryId}`.empty()) {
     throw new ValidationError("that photo is not in this gallery");
   }
 }

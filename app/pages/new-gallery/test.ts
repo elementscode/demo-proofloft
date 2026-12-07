@@ -1,4 +1,4 @@
-import { equal, errorf, sql, test } from "@elements/app";
+import { equal, errorf, test, db } from "@elements/app";
 import { makeGallery, signInAs } from "#app/shared/services/test-fixtures";
 import { uploadPhotos } from "#app/shared/services/uploads";
 import { createGallery } from "./template";
@@ -9,7 +9,7 @@ test("new gallery", () => {
     signInAs(f.userId);
 
     let id = createGallery({ name: " Cole & Rin ", eventDate: "2026-10-04", clientName: "Rin", clientEmail: "", password: "" });
-    let row = sql<{ name: string; status: string; userId: string }>(`select name, status, userId from galleries where id = ${id}`).firstOrThrow();
+    let row = db.query<{ name: string; status: string; userId: string }>`select name, status, userId from galleries where id = ${id}`.firstOrThrow();
 
     equal(row, { name: "Cole & Rin", status: "draft", userId: f.userId });
   });
@@ -44,9 +44,9 @@ test("new gallery", () => {
 
     equal(uploadPhotos({ galleryId: f.galleryId, files: [file], dimensions: [{ width: 1200, height: 800 }] }), 1);
 
-    let row = sql<{ position: number; width: number; size: number }>(`
+    let row = db.query<{ position: number; width: number; size: number }>`
       select position, width, octet_length(data) as size from photos where galleryId = ${f.galleryId} and name = 'DSC_9001.jpg'
-    `).firstOrThrow();
+    `.firstOrThrow();
 
     equal(row, { position: 4, width: 1200, size: 4 });
   });

@@ -1,5 +1,5 @@
 import "./style.css";
-import { File, ValidationError, redirect, session, sql } from "@elements/app";
+import { File, ValidationError, redirect, session, db } from "@elements/app";
 import favicon from "#app/shared/assets/favicons/favicon.svg";
 import { AdminLayout } from "#app/shared/templates/admin-layout";
 import { plural } from "#app/shared/services/galleries";
@@ -44,13 +44,13 @@ export function createGallery(form: NewGallery): string {
 
   let password = form.password.trim();
 
-  return sql<{ id: string }>(`
+  return db.query<{ id: string }>`
     insert into galleries (userId, name, eventDate, clientName, clientEmail, passwordHash)
          values (${session.getOrThrow("userId")}, ${name}, ${form.eventDate}::date,
                  ${form.clientName.trim()}, ${form.clientEmail.trim().toLowerCase()},
                  case when ${password} = '' then null else crypt(${password}, genSalt('bf', 10)) end)
       returning id
-  `).firstOrThrow().id;
+  `.firstOrThrow().id;
 }
 
 async function onSubmit(form: Form) {
