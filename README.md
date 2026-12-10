@@ -1,12 +1,10 @@
 ![Client photo proofing galleries, built by Claude Code on Elements: an engagement gallery in a full-width photo grid, with hearts on the client's favorites and comment counts on the photos they asked about.](https://elements.dev/demos/01a0f424-a33a-7f14-94c0-cfe190131ec9/poster?v=c703bbd63234)
 
-# Client photo proofing galleries, built by Claude Code on Elements
+# Build your own photo proofing app
 
-> Proofloft is a full-stack app built with Claude Code on Elements.
+This repo is a finished photo proofing app, built by Claude Code on Elements. One command runs your own copy. Use the app as it is, or ask Claude Code for the changes you want.
 
-Private photo galleries where clients heart favorites and comment live, and the photographer downloads the chosen file names.
-
-Use this demo as inspiration, or as the starting point for your own app. Your agent creates a new app with this one as the scaffold, and you prompt it to add whatever features you want. The [demo page](https://elements.dev/demos/01a0f424-a33a-7f14-94c0-cfe190131ec9) has the prompt that built this app.
+Private photo galleries where clients heart favorites and comment live, and the photographer downloads the chosen file names. The [demo page](https://elements.dev/demos/01a0f424-a33a-7f14-94c0-cfe190131ec9) has the prompt that built this app. The source is MIT licensed.
 
 ## Run it on your machine
 
